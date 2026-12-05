@@ -34,7 +34,7 @@ dependencies {
     testRuntimeOnly("org.junit.vintage:junit-vintage-engine:6.1.3")
     testImplementation("junit:junit:4.13.2")
     implementation(kotlin("test"))
-    implementation("org.codehaus.jettison:jettison:1.5.7")
+    implementation("org.codehaus.jettison:jettison:1.5.8")
 
     // see https://www.jetbrains.com/intellij-repository/releases/
     // and https://www.jetbrains.com/intellij-repository/snapshots/
