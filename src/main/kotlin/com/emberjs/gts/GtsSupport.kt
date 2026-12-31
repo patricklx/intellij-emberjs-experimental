@@ -93,6 +93,7 @@ import com.intellij.refactoring.suggested.endOffset
 import com.intellij.refactoring.suggested.startOffset
 import com.intellij.util.Processor
 import com.intellij.xml.template.formatter.AbstractXmlTemplateFormattingModelBuilder
+import com.intellij.xml.template.formatter.TemplateFormatUtil
 import java.util.function.Consumer
 import javax.swing.Icon
 
@@ -476,20 +477,6 @@ class GtsFileViewProviderFactory: FileViewProviderFactory {
 }
 
 class GtsFileViewProvider(manager: PsiManager, virtualFile: VirtualFile, eventSystemEnabled: Boolean, public val baseLang: GtsLanguage = GtsLanguage.INSTANCE) : MultiplePsiFilesPerDocumentFileViewProvider(manager, virtualFile, eventSystemEnabled), TemplateLanguageFileViewProvider {
-
-    override fun findElementAt(offset: Int, language: Language): PsiElement? {
-        var element: PsiElement?
-        if (language == baseLang) {
-            this.languages.forEach {
-                element = super.findElementAt(offset, it)
-                if (element !is OuterLanguageElement) {
-                    return element
-                }
-            }
-        }
-        element = super.findElementAt(offset, language)
-        return element
-    }
 
     override fun findElementAt(offset: Int): PsiElement? {
         this.languages.forEach {
@@ -1201,6 +1188,20 @@ class RootBlockWrapper(val block: DataLanguageBlockWrapper, val policy: HtmlPoli
     }
 }
 
+/**
+ * Looks up elements of the base language in the embedded languages (html, hbs, js/ts) first.
+ * Only for formatting: [FileViewProvider.findElementAt] must otherwise stay within the tree of the requested language,
+ * because the platform expects elements found for the same language to have a common parent.
+ */
+private class EmbeddedLanguagesViewProvider(private val delegate: TemplateLanguageFileViewProvider) : TemplateLanguageFileViewProvider by delegate {
+    override fun findElementAt(offset: Int, language: Language): PsiElement? {
+        if (language != delegate.baseLanguage) {
+            return delegate.findElementAt(offset, language)
+        }
+        return delegate.findElementAt(offset) ?: delegate.findElementAt(offset, language)
+    }
+}
+
 class GtsFormattingModelBuilder : AbstractXmlTemplateFormattingModelBuilder() {
     val jsModelBuilder = JavascriptFormattingModelBuilder()
 
@@ -1292,6 +1293,14 @@ class GtsFormattingModelBuilder : AbstractXmlTemplateFormattingModelBuilder() {
 
     override fun isMarkupLanguageElement(element: PsiElement?): Boolean {
         return false
+    }
+
+    override fun getTreeElementsInsideOuterFragment(viewProvider: TemplateLanguageFileViewProvider, outerLanguageElement: OuterLanguageElement): List<PsiElement> {
+        return TemplateFormatUtil.findAllElementsInside(
+            outerLanguageElement.textRange,
+            EmbeddedLanguagesViewProvider(viewProvider),
+            viewProvider.baseLanguage
+        )
     }
 
     override fun createTemplateLanguageBlock(node: ASTNode, settings: CodeStyleSettings, xmlFormattingPolicy: XmlFormattingPolicy?, indent: Indent?, alignment: Alignment?, wrap: Wrap?): Block {
