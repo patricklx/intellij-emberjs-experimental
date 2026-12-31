@@ -820,33 +820,37 @@ val NoWrap by lazy {
 }
 
 
-class SimpleAstNode: ASTNode {
+/**
+ * Stand-in node for formatting blocks which are not backed by an AST node.
+ * The platform's block constructors read from the node they are given, so all read access must be safe.
+ */
+class SimpleAstNode(private val range: TextRange): ASTNode {
     override fun getElementType(): IElementType {
         return GjsFileElementType.INSTANCE
     }
 
     override fun getText(): String {
-        TODO("Not yet implemented")
+        return ""
     }
 
     override fun getChars(): CharSequence {
-        TODO("Not yet implemented")
+        return ""
     }
 
     override fun textContains(p0: Char): Boolean {
-        TODO("Not yet implemented")
+        return false
     }
 
     override fun getStartOffset(): Int {
-        TODO("Not yet implemented")
+        return range.startOffset
     }
 
     override fun getTextLength(): Int {
-        return 0
+        return range.length
     }
 
-    override fun getTextRange(): TextRange? {
-        TODO("Not yet implemented")
+    override fun getTextRange(): TextRange {
+        return range
     }
 
     override fun getTreeParent(): ASTNode? {
@@ -862,15 +866,15 @@ class SimpleAstNode: ASTNode {
     }
 
     override fun getTreeNext(): ASTNode? {
-        TODO("Not yet implemented")
+        return null
     }
 
     override fun getTreePrev(): ASTNode? {
-        TODO("Not yet implemented")
+        return null
     }
 
     override fun getChildren(p0: TokenSet?): Array<out ASTNode?> {
-        TODO("Not yet implemented")
+        return emptyArray()
     }
 
     override fun addChild(p0: ASTNode) {
@@ -922,11 +926,11 @@ class SimpleAstNode: ASTNode {
     }
 
     override fun findLeafElementAt(p0: Int): ASTNode? {
-        TODO("Not yet implemented")
+        return null
     }
 
     override fun <T : Any?> getCopyableUserData(p0: Key<T?>): T? {
-        TODO("Not yet implemented")
+        return null
     }
 
     override fun <T : Any?> putCopyableUserData(p0: Key<T?>, p1: T?) {
@@ -934,25 +938,25 @@ class SimpleAstNode: ASTNode {
     }
 
     override fun findChildByType(p0: IElementType): ASTNode? {
-        TODO("Not yet implemented")
+        return null
     }
 
     override fun findChildByType(
         p0: IElementType,
         p1: ASTNode?
     ): ASTNode? {
-        TODO("Not yet implemented")
+        return null
     }
 
     override fun findChildByType(p0: TokenSet): ASTNode? {
-        TODO("Not yet implemented")
+        return null
     }
 
     override fun findChildByType(
         p0: TokenSet,
         p1: ASTNode?
     ): ASTNode? {
-        TODO("Not yet implemented")
+        return null
     }
 
     override fun getPsi(): PsiElement? {
@@ -960,11 +964,11 @@ class SimpleAstNode: ASTNode {
     }
 
     override fun <T : PsiElement?> getPsi(p0: Class<T?>): T? {
-        TODO("Not yet implemented")
+        return null
     }
 
     override fun <T : Any?> getUserData(p0: Key<T?>): T? {
-        TODO("Not yet implemented")
+        return null
     }
 
     override fun <T : Any?> putUserData(p0: Key<T?>, p1: T?) {
@@ -974,7 +978,7 @@ class SimpleAstNode: ASTNode {
 }
 
 // wrapper to patch JsBlocks to include outer language block into JSAssignmentExpression and JSVarStatement
-open class JsBlockWrapper(val block: Block, val parent: JsBlockWrapper?, var hbsBlock: Block? = null): JSBlock((block as? ASTBlock)?.node ?: SimpleAstNode(), null, null, null, CodeStyleSettings.getDefaults()) {
+open class JsBlockWrapper(val block: Block, val parent: JsBlockWrapper?, var hbsBlock: Block? = null): JSBlock((block as? ASTBlock)?.node ?: SimpleAstNode(block.textRange), null, null, null, CodeStyleSettings.getDefaults()) {
 
     private var cachedBlocks: MutableList<JsBlockWrapper>? = null
     val astnode =(block as? ASTBlock)?.node
@@ -996,7 +1000,7 @@ open class JsBlockWrapper(val block: Block, val parent: JsBlockWrapper?, var hbs
     }
 
     override fun getNode(): ASTNode {
-        return astnode ?: SimpleAstNode()
+        return astnode ?: myNode
     }
 
     override fun getSpacing(child1: Block?, child2: Block): Spacing? {
